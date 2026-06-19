@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALOOSH TRADE — منصة الباك تست الاحترافية</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-main: #070a0f;
+            --bg-card: #0d121a;
+            --primary: #00b0ff;
+            --primary-hover: #0091ea;
+            --success: #00e676;
+            --danger: #ff1744;
+            --text: #ffffff;
+            --text-muted: #90a4ae;
+            --border: #1c2735;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+        /* الهيدر والقائمة العلوية المستوحاة من TradersCasa */
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 1px;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        .user-tag {
+            background: rgba(0, 176, 255, 0.1);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* واجهة الحسابات والحماية */
+        .auth-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 35px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+            text-align: center;
+            margin: auto;
+            margin-top: 10vh;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: rgba(255,255,255,0.03);
+            color: white;
+            box-sizing: border-box;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            outline: none;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-muted);
+            color: #fff;
+        }
+
+        /* لوحة التحكم الاحترافية ملء الشاشة للباك تست */
+        .dashboard {
+            display: none;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 58px);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 10px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        /* الشاشة الكاملة كلوحة تداول ممتدة */
+        .main-workspace {
+            flex: 1;
+            display: flex;
+            position: relative;
+        }
+
+        .chart-box {
+            flex: 1;
+            height: 100%;
+            background-color: #000;
+        }
+
+        /* لوحة إدخال الصفقات الجانبية العائمة المريحة للهاتف */
+        .floating-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(13, 18, 26, 0.95);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .panel-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            text-align: right;
+        }
+
+        .panel-grid .form-group {
+            margin-bottom: 5px;
+        }
+
+        .panel-grid input, .panel-grid select {
+            padding: 8px;
+            font-size: 13px;
+        }
+
+        .trade-log {
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border);
+            padding: 10px 20px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 13px;
+            text-align: right;
+        }
+
+        /* النوافذ المنبثقة البوب أب لكلمة نبذة عنا */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 85%;
+            text-align: right;
+        }
+
+        @media (min-width: 768px) {
+            .floating-panel {
+                width: 320px;
+                right: auto;
+                top: 20px;
+                bottom: 20px;
+                left: 20px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            .panel-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav-brand">ALOOSH TRADE</div>
+        <div class="nav-menu">
+            <span class="user-tag" id="userDisplay" style="display:none;">متداول تجريبي</span>
+            <span class="nav-link" onclick="openModal()">نبذة عنا</span>
+            <a class="nav-link" href="mailto:alooshspoort067@gmail.com?subject=Support Request from Aloosh Trade">الدعم الفني</a>
+            <span class="nav-link" id="logoutLink" style="display:none; color: var(--danger);" onclick="handleSignOut()">خروج</span>
+        </div>
+    </header>
+
+    <div class="auth-container" id="authContainer">
+        <h3 id="authTitle" style="margin-top:0; margin-bottom:20px;">تسجيل الدخول إلى المنصة</h3>
+
+        <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="emailInput" placeholder="name@example.com">
+        </div>
+
+        <div class="form-group">
+            <label>كلمة المرور</label>
+            <input type="password" id="passwordInput" placeholder="••••••••">
+        </div>
+
+        <button class="btn-primary" id="mainSubmitBtn" onclick="handleAuthSubmit()">تسجيل الدخول</button>
+        
+        <div style="margin-top: 20px; font-size: 14px; color: var(--text-muted);" id="switchBox">
+            ليس لديك حساب؟ <span style="color: var(--primary); cursor: pointer; text-decoration: underline;" onclick="toggleAuthMode(true)">إنشاء حساب جديد</span>
+        </div>
+    </div>
+
+    <div class="dashboard" id="dashboardContainer" style="display: none;">
+        
+        <div class="stats-bar">
+            <div>الرصيد المتاح: <span id="balanceDisplay" style="color: var(--success);">$10,000</span></div>
+            <div>الصفقات المغلقة: <span id="tradesCountDisplay" style="color: var(--primary);">0</span></div>
+            <div style="cursor:pointer; color: var(--danger);" onclick="resetBacktestSession()">🔄 مشروع باك تست جديد</div>
+        </div>
+
+        <div class="main-workspace">
+            <div class="chart-box">
+                <iframe src="https://s.tradingview.com/widgetembed/?frameElementId=tradingview_chart&symbol=FX%3AXAUUSD&interval=15&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=%5B%5D&theme=dark&style=1&timezone=Exchange&studies_overrides=%7B%7D&overrides=%7B%7D&enabled_features=%5B%5D&disabled_features=%5B%5D&locale=ar" 
+                        width="100%" height="100%" style="border: none;" allowfullscreen></iframe>
+            </div>
+
+            <div class="floating-panel">
+                <h4 style="margin: 0 0 10px 0; color: var(--primary); text-align: center;">إدارة صفقات الباك تست</h4>
+                
+                <div class="panel-grid">
+                    <div class="form-group">
+                        <label>نوع العملية</label>
+                        <select id="tradeType">
+                            <option value="BUY">شراء 🟢</option>
+                            <option value="SELL">بيع 🔴</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>حجم العقد (Lot)</label>
+                        <input type="number" id="tradeLot" value="1.0" step="0.1" min="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label>سعر الدخول</label>
+                        <input type="number" id="entryPrice" placeholder="مثال: 2350.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label>وقف الخسارة (SL)</label>
+                        <input type="number" id="stopLossPrice" placeholder="اختياري">
+                    </div>
+
+                    <div class="form-group">
+                        <label>جني الأرباح (TP)</label>
+                        <input type="number" id="takeProfitPrice" placeholder="اختياري">
+                    </div>
+
+                    <div class="form-group">
+                        <label>السعر الفعلي للإغلاق</label>
+                        <input type="number" id="exitPrice" placeholder="مثال: 2360.00">
+                    </div>
+                </div>
+
+                <button class="btn-primary" style="margin-top: 10px;" onclick="executeBacktestTrade()">حساب وتنفيذ الصفقة</button>
+            </div>
+        </div>
+
+        <div class="trade-log" id="tradeLogBox">
+            📜 لم يتم تنفيذ أي صفقات في مشروع الباك تست الحالي بعد.
+        </div>
+    </div>
+
+    <div class="modal" id="aboutModal">
+        <div class="modal-content">
+            <h4 style="color: var(--primary); margin-top:0;">حول منصة ALOOSH TRADE</h4>
+            <p style="font-size: 14px; line-height: 1.6; color: var(--text-muted);">
+                منصتنا مصممة خصيصاً لمساعدتك على محاكاة واختبار استراتيجيات التداول المتقدمة مثل SMC و ICT على حركة الرسوم البيانية الحية، لتتمكن من صقل مهاراتك وبناء خطة تداول ناجحة بأقل مخاطرة.
+            </p>
+            <button class="btn-secondary" onclick="closeModal()">إغلاق النافذة</button>
+        </div>
+    </div>
+
+    <script>
+        // --- إعدادات قاعدة البيانات السحابية الحقيقية ---
+        const SUPABASE_URL = "https://jstniyjgujxqgdpojoxe.supabase.co"; 
+        const SUPABASE_ANON_KEY = "sb_publishable_yFTK2fpQF38p0Ba4u2IMFQ_jWacSWkQ"; 
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let isSignUpMode = false;
+
+        let accountBalance = 10000;
+        let closedTradesCount = 0;
+
+        function toggleAuthMode(signUpMode) {
+            isSignUpMode = signUpMode;
+            const authTitle = document.getElementById('authTitle');
+            const mainSubmitBtn = document.getElementById('mainSubmitBtn');
+            const switchBox = document.getElementById('switchBox');
+
+            if (isSignUpMode) {
+                authTitle.innerText = "إنشاء حساب تداول جديد";
+                mainSubmitBtn.innerText = "إنشاء حساب";
+                switchBox.innerHTML = 'لديك حساب بالفعل؟ <span style="color: var(--primary); cursor: pointer; text-decoration: underline;" onclick="toggleAuthMode(false)">تسجيل الدخول</span>';
+            } else {
+                authTitle.innerText = "تسجيل الدخول إلى المنصة";
+                mainSubmitBtn.innerText = "تسجيل الدخول";
+                switchBox.innerHTML = 'ليس لديك حساب؟ <span style="color: var(--primary); cursor: pointer; text-decoration: underline;" onclick="toggleAuthMode(true)">إنشاء حساب جديد</span>';
+            }
+        }
+
+        async function handleAuthSubmit() {
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+
+            if (!email || !password) {
+                alert("الرجاء تعبئة البيانات كاملة!");
+                return;
+            }
+
+            if (isSignUpMode) {
+                const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                if (error) {
+                    alert("خطأ بالتسجيل: " + error.message);
+                } else {
+                    alert("تم إنشاء الحساب! تفقد صندوق بريدك لتفعيله والدخول.");
+                }
+            } else {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    alert("فشل تسجيل الدخول: " + error.message);
+                } else {
+                    showDashboard(true, email);
+                }
+            }
+        }
+
+        function showDashboard(loggedIn, email = "") {
+            if (loggedIn) {
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('dashboardContainer').style.display = 'flex';
+                document.getElementById('logoutLink').style.display = 'inline';
+                const userTag = document.getElementById('userDisplay');
+                userTag.style.display = 'inline';
+                userTag.innerText = email.split('@')[0];
+            } else {
+                document.getElementById('authContainer').style.display = 'block';
+                document.getElementById('dashboardContainer').style.display = 'none';
+                document.getElementById('logoutLink').style.display = 'none';
+                document.getElementById('userDisplay').style.display = 'none';
+            }
+        }
+
+        async function handleSignOut() {
+            await supabaseClient.auth.signOut();
+            showDashboard(false);
+        }
+
+        async function checkUserSession() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                showDashboard(true, session.user.email);
+            }
+        }
+        checkUserSession();
+
+        // --- بوب أب التحكم ---
+        function openModal() { document.getElementById('aboutModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('aboutModal').style.display = 'none'; }
+
+        // --- نظام مشروع باك تست جديد ---
+        function resetBacktestSession() {
+            if(confirm("هل تريد بالفعل بدء مشروع باك تست جديد وتصفير الحساب الحالي؟")) {
+                accountBalance = 10000;
+                closedTradesCount = 0;
+                document.getElementById('balanceDisplay').innerText = `$${accountBalance}`;
+                document.getElementById('tradesCountDisplay').innerText = closedTradesCount;
+                document.getElementById('tradeLogBox').innerHTML = "📜 بدأ مشروع باك تست جديد بنجاح. رصيدك الحالي $10,000.";
+            }
+        }
+
+        // --- محاكي وحاسبة صفقات الباك تست المطور ---
+        function executeBacktestTrade() {
+            const type = document.getElementById('tradeType').value;
+            const lot = parseFloat(document.getElementById('tradeLot').value);
+            const entry = parseFloat(document.getElementById('entryPrice').value);
+            const exit = parseFloat(document.getElementById('exitPrice').value);
+            const sl = parseFloat(document.getElementById('stopLossPrice').value);
+            const tp = parseFloat(document.getElementById('takeProfitPrice').value);
+
+            if (!entry || !exit || lot <= 0) {
+                alert("برجاء إدخال أسعار الدخول والإغلاق وحجم اللوت سايز بالشكل الصحيح!");
+                return;
+            }
+
+            let profitOrLoss = 0;
+            if (type === "BUY") {
+                profitOrLoss = (exit - entry) * 100 * lot;
+            } else {
+                profitOrLoss = (entry - exit) * 100 * lot;
+            }
+
+            accountBalance += profitOrLoss;
+            closedTradesCount += 1;
+
+            document.getElementById('balanceDisplay').innerText = `$${accountBalance.toFixed(2)}`;
+            document.getElementById('balanceDisplay').style.color = accountBalance >= 10000 ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('tradesCountDisplay').innerText = closedTradesCount;
+
+            // توثيق وتفاصيل الصفقة
+            const logBox = document.getElementById('tradeLogBox');
+            const statusColor = profitOrLoss >= 0 ? 'var(--success)' : 'var(--danger)';
+            const slText = sl ? ` | SL: ${sl}` : '';
+            const tpText = tp ? ` | TP: ${tp}` : '';
+            
+            const logMessage = `🔹 [صفقة مغلقة] عملية: ${type === 'BUY' ? 'شراء' : 'بيع'} | عقود: ${lot}${slText}${tpText} | النتيجة الفعليّة: <span style="color: ${statusColor}; font-weight:bold;">$${profitOrLoss.toFixed(2)}</span><br>`;
+            
+            if (closedTradesCount === 1) {
+                logBox.innerHTML = logMessage;
+            } else {
+                logBox.innerHTML = logMessage + logBox.innerHTML;
+            }
+        }
+    </script>
+</body>
+</html>
